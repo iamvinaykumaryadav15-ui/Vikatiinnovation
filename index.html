@@ -678,18 +678,32 @@ const statusEl = document.getElementById('form-status');
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = form.querySelector('[type="submit"]');
+    const data = new URLSearchParams(new FormData(form));
+    if (data.get('_honey')) return; // spam bot
+
+    const text = ['New website lead',
+        'Name: ' + data.get('name'),
+        'Phone: ' + data.get('phone'),
+        'Email: ' + data.get('email'),
+        'Service: ' + data.get('service'),
+        'Message: ' + data.get('message')].join('\n');
+    const waUrl = 'https://wa.me/918505904944?text=' + encodeURIComponent(text);
+
+    // open now, during the click, so the browser does not block it
+    const waWindow = window.open(waUrl, '_blank');
     btn.disabled = true;
-    statusEl.textContent = 'Sending...';
+    statusEl.textContent = 'Saving...';
     try {
-        const res = await fetch(SCRIPT_URL, { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+        const res = await fetch(SCRIPT_URL, { method: 'POST', body: data, keepalive: true });
         const out = await res.json();
         if (!out.success) throw new Error(out.error);
         form.reset();
-        statusEl.textContent = 'Thank you! We will contact you soon.';
+        statusEl.textContent = 'Thank you! Please press send in WhatsApp.';
     } catch (err) {
-        statusEl.textContent = 'Message not sent. Please call +91 85059 04944.';
+        statusEl.textContent = 'Please press send in WhatsApp so we get your details.';
     }
     btn.disabled = false;
+    if (!waWindow) window.location.href = waUrl;
 });
 </script>
 </body>
